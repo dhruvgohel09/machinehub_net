@@ -24,3 +24,9 @@ The current project uses a text-file user store and the booking list/detail scre
 - Open Account, update name and phone, save, and refresh to confirm persistence.
 - Open My Bookings and search by booking ID/equipment name.
 - Sign out and verify My Bookings, Booking Detail, Booking Form, and Account redirect to Login.
+
+## Key Modules & Features
+- **Equipment Catalog & Detail (`Machines.aspx`, `EquipmentDetail.aspx`, `Gallery.aspx`):** Browse machinery by category, view specifications, inspect gallery photos, and proceed to rental date selection.
+- **Interactive Date & Cost Estimator (`SelectDate.aspx`):** Responsive calendar with month navigation, 1-day/multi-day range selection, and real-time GST/delivery cost calculation.
+- **Database-Driven Auth & Settings (`Login.aspx`, `DbHelper.cs`):** PBKDF2-hashed authentication backed by `MachineHubDB` LocalDB with configurable site settings (`dbo.SiteSettings`).
+- **Admin Portal (`Admin/`):** Dedicated management dashboard for equipment, categories, bookings, rental records, customers, reports, and settings.
