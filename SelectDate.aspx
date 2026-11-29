@@ -219,7 +219,7 @@
 
         var startDay = 14;
         var endDay = 18;
-        var dailyRate = <%= DailyRateVal %>;
+        var dailyRate = parseInt('<%= DailyRateVal %>', 10) || 28000;
 
         function renderCalendar() {
             var titleEl = document.getElementById('calMonthTitle');
