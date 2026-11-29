@@ -1,0 +1,47 @@
+<%@ Master Language="C#" AutoEventWireup="false" CodeBehind="Admin.Master.cs" Inherits="MachineHub.AdminMaster" %>
+<!DOCTYPE html>
+<html lang="en">
+<head runat="server">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Machine Hub Admin</title>
+    <link runat="server" href="~/Content/admin.css" rel="stylesheet" />
+    <asp:ContentPlaceHolder ID="HeadContent" runat="server" />
+</head>
+<body>
+<form id="adminForm" runat="server">
+    <aside class="sidebar" aria-label="Admin navigation">
+        <a class="brand" href="Dashboard.aspx"><span class="brand-icon"><%= Icon("tools") %></span><span>Machine<span class="accent">Hub</span><small>Admin Panel</small></span></a>
+        <nav>
+            <a class="<%= Active("Dashboard") %>" href="Dashboard.aspx"><%= Icon("dashboard") %>Dashboard</a>
+            <a class="<%= Active("Equipment") %>" href="Equipment.aspx"><%= Icon("tools") %>Equipment</a>
+            <a class="<%= Active("Categories") %>" href="Categories.aspx"><%= Icon("categories") %>Categories</a>
+            <a class="<%= Active("Customers") %>" href="Customers.aspx"><%= Icon("users") %>Customers</a>
+            <a class="<%= Active("Bookings") %>" href="Bookings.aspx"><%= Icon("calendar") %>Bookings</a>
+            <a class="<%= Active("RentalRecords") %>" href="RentalRecords.aspx"><%= Icon("receipt") %>Rental Records</a>
+            <a class="<%= Active("Reports") %>" href="Reports.aspx"><%= Icon("chart") %>Reports</a>
+            <a class="<%= Active("Settings") %>" href="Settings.aspx"><%= Icon("settings") %>Settings</a>
+        </nav>
+        <div class="sidebar-footer">
+            <asp:LinkButton ID="btnLogout" runat="server" OnClick="Logout_Click" CssClass="logout-link" CausesValidation="false"><svg class="icon" aria-hidden="true"><use href="Content/icons.svg#logout" /></svg>Logout</asp:LinkButton>
+            <a href="Settings.aspx"><%= Icon("user-circle") %><%: Profile.Name %></a>
+        </div>
+    </aside>
+    <div class="admin-main">
+        <header class="topbar">
+            <button type="button" class="icon-button menu-button" data-menu aria-label="Toggle navigation"><%= Icon("menu") %></button>
+            <div class="search-box">
+                <asp:LinkButton ID="btnSearch" runat="server" OnClick="Search_Click" CssClass="icon-button" CausesValidation="false" ToolTip="Search this page"><svg class="icon" aria-hidden="true"><use href="Content/icons.svg#search" /></svg></asp:LinkButton>
+                <asp:TextBox ID="txtSearch" runat="server" placeholder="Search..." aria-label="Search this page" />
+            </div>
+            <a class="top-profile" href="Settings.aspx"><%: Profile.Name %><%= Icon("user-circle") %><%= Icon("chevron") %></a>
+        </header>
+        <main class="content">
+            <asp:Literal ID="litNotice" runat="server" />
+            <asp:ContentPlaceHolder ID="MainContent" runat="server" />
+        </main>
+    </div>
+</form>
+<script src="<%= ResolveUrl("~/Scripts/admin.js") %>"></script>
+</body>
+</html>
