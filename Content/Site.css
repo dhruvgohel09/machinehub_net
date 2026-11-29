@@ -4643,3 +4643,12 @@ a {
     .mh-calendar-card, .mh-time-selection-card, .mh-date-summary-card { padding: 16px 12px; }
 }
 
+/* Accessibility Focus Outline */
+.mh-cal-cell:focus-visible,
+.mh-cal-arrow:focus-visible,
+.mh-btn-continue:focus-visible,
+.btn-auth:focus-visible {
+    outline: 2px solid var(--orange);
+    outline-offset: 2px;
+}
+
