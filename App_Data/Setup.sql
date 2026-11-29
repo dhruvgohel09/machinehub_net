@@ -265,6 +265,21 @@ BEGIN
 END
 ELSE PRINT 'Already seeded: dbo.Users';
 
+-- ============================================================
+-- TABLE 7: SITE SETTINGS (UI & Theme Configuration)
+-- ============================================================
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'SiteSettings')
+BEGIN
+    CREATE TABLE dbo.SiteSettings (
+        SettingKey   NVARCHAR(50)  PRIMARY KEY,
+        SettingValue NVARCHAR(500) NOT NULL
+    );
+    INSERT INTO dbo.SiteSettings (SettingKey, SettingValue)
+    VALUES ('LoginBgImage', 'Images/login-bg.jpg');
+    PRINT 'Created & seeded: dbo.SiteSettings';
+END
+ELSE PRINT 'Already exists: dbo.SiteSettings';
+
 PRINT '';
 PRINT '=== MachineHub DB Setup Complete ===';
 GO
