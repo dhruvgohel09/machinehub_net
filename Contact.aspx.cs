@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Text.RegularExpressions;
 using System.Web.UI;
 
@@ -10,6 +10,9 @@ namespace machinehub
 
         protected void btnSubmit_Click(object sender, EventArgs e)
         {
+            // Web Forms validators provide feedback; this guard also protects server-side processing.
+            if (!Page.IsValid) return;
+
             pnlError.Visible = false;
             pnlSuccess.Visible = false;
             string first = txtFirst.Text.Trim(), last = txtLast.Text.Trim();

@@ -168,7 +168,7 @@
                                 <p class="mh-ct-addr">4500 Industrial Parkway<br />Suite 200<br />Rajkot, 360004<br />Gujrat</p>
                             </div>
                         </div>
-                        <a href="#" class="mh-ct-dir">Get Directions</a>
+                        <a href="https://www.google.com/maps/search/?api=1&query=MachineHub" class="mh-ct-dir" target="_blank" rel="noopener noreferrer">Get Directions</a>
                     </div>
                 </div>
 

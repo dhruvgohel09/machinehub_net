@@ -9,25 +9,15 @@
 
 namespace machinehub
 {
-
-
     public partial class VerifyOTP
     {
-
-        /// <summary>
-        /// form1 control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
         protected global::System.Web.UI.HtmlControls.HtmlForm form1;
-
         protected global::System.Web.UI.WebControls.Label lblEmail;
         protected global::System.Web.UI.WebControls.Panel pnlError;
         protected global::System.Web.UI.WebControls.Label lblError;
         protected global::System.Web.UI.WebControls.Panel pnlSuccess;
         protected global::System.Web.UI.WebControls.Label lblSuccess;
+        protected global::System.Web.UI.WebControls.Label lblOtpCode;
         protected global::System.Web.UI.WebControls.HiddenField hfOtp;
         protected global::System.Web.UI.WebControls.Button btnVerify;
         protected global::System.Web.UI.WebControls.LinkButton btnResend;

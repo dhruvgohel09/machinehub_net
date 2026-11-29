@@ -1,0 +1,21 @@
+<%@ Page Title="Equipment Inventory" Language="C#" MasterPageFile="~/Admin/Admin.Master" AutoEventWireup="false" CodeBehind="Equipment.aspx.cs" Inherits="MachineHub.Equipment" %>
+<asp:Content ID="PageContent" ContentPlaceHolderID="MainContent" runat="server">
+    <div class="page-header"><div><h1>Equipment Inventory</h1><p>Manage and track your heavy machinery fleet.</p></div><asp:Button ID="btnAdd" runat="server" Text="+ ADD EQUIPMENT" CssClass="button primary" OnClick="Add_Click" /></div>
+    <asp:Panel ID="pnlEditor" runat="server" Visible="false" CssClass="panel editor">
+        <h2><asp:Literal ID="litEditorTitle" runat="server" Text="Add Equipment" /></h2>
+        <asp:HiddenField ID="hdnId" runat="server" Value="0" />
+        <div class="form-grid">
+            <div class="field"><asp:Label runat="server" AssociatedControlID="txtName" Text="Equipment Name" /><asp:TextBox ID="txtName" runat="server" MaxLength="200" /></div>
+            <div class="field"><asp:Label runat="server" AssociatedControlID="txtCode" Text="Equipment Code" /><asp:TextBox ID="txtCode" runat="server" MaxLength="200" /></div>
+            <div class="field"><asp:Label runat="server" AssociatedControlID="ddlCategory" Text="Category" /><asp:DropDownList ID="ddlCategory" runat="server" /></div>
+            <div class="field"><asp:Label runat="server" AssociatedControlID="txtLocation" Text="Location" /><asp:TextBox ID="txtLocation" runat="server" MaxLength="200" /></div>
+            <div class="field"><asp:Label runat="server" AssociatedControlID="txtPrice" Text="Price Per Day (Rs.)" /><asp:TextBox ID="txtPrice" runat="server" TextMode="Number" step="0.01" min="1" /></div>
+            <div class="field"><asp:Label runat="server" AssociatedControlID="ddlAvailability" Text="Status" /><asp:DropDownList ID="ddlAvailability" runat="server"><asp:ListItem>Available</asp:ListItem><asp:ListItem>Maintenance</asp:ListItem></asp:DropDownList></div>
+        </div>
+        <div class="header-actions"><asp:Button ID="btnSave" runat="server" Text="Save Equipment" CssClass="button primary" OnClick="Save_Click" /><asp:Button ID="btnCancel" runat="server" Text="Cancel" CssClass="button outline" OnClick="Cancel_Click" /></div>
+    </asp:Panel>
+    <section class="panel filters"><div class="field"><asp:Label runat="server" AssociatedControlID="ddlFilterCategory" Text="CATEGORY" /><asp:DropDownList ID="ddlFilterCategory" runat="server" AutoPostBack="true" OnSelectedIndexChanged="Filter_Changed" /></div><div class="field"><asp:Label runat="server" AssociatedControlID="ddlFilterStatus" Text="STATUS" /><asp:DropDownList ID="ddlFilterStatus" runat="server" AutoPostBack="true" OnSelectedIndexChanged="Filter_Changed"><asp:ListItem Value="">Any Status</asp:ListItem><asp:ListItem>Available</asp:ListItem><asp:ListItem>Rented</asp:ListItem><asp:ListItem>Maintenance</asp:ListItem></asp:DropDownList></div></section>
+    <section class="panel"><div class="table-scroll"><table class="data-table paginated" data-page-size="3"><thead><tr><th>EQUIPMENT</th><th>CATEGORY</th><th>LOCATION</th><th class="right">PRICE/DAY</th><th>AVAILABILITY</th><th class="right">ACTIONS</th></tr></thead><tbody>
+        <asp:Repeater ID="rptEquipment" runat="server" OnItemCommand="Equipment_Command"><ItemTemplate><tr><td><div class="item-name"><span class="equipment-icon"><svg class="icon"><use href="../Content/icons.svg#truck" /></svg></span><div><strong><%#: Eval("Name") %></strong><small><%#: Eval("Code") %></small></div></div></td><td><%#: Eval("Category") %></td><td><%#: Eval("Location") %></td><td class="amount right"><%#: Eval("Price") %></td><td><span class='badge <%# Badge(Eval("Status")) %>'><%#: Eval("Status") %></span></td><td><div class="row-actions"><asp:LinkButton runat="server" CssClass="action" CommandName="Edit" CommandArgument='<%# Eval("Id") %>' ToolTip="Edit equipment">Edit</asp:LinkButton><asp:LinkButton runat="server" CssClass="action danger" CommandName="Delete" CommandArgument='<%# Eval("Id") %>' ToolTip="Delete equipment" OnClientClick="return confirm('Delete this equipment?');">Delete</asp:LinkButton></div></td></tr></ItemTemplate></asp:Repeater>
+    </tbody></table></div><div class="table-footer" data-pagination></div></section>
+</asp:Content>

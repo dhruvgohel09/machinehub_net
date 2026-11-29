@@ -8,8 +8,8 @@
             <!-- Header + Sort & View Toggle -->
             <div class="mh-list-header">
                 <div>
-                    <h1>Heavy Equipment</h1>
-                    <p>Showing available excavators and heavy industrial machinery</p>
+                    <h1><asp:Label ID="lblHeading" runat="server" Text="Heavy Equipment" /></h1>
+                    <p><asp:Label ID="lblSubHeading" runat="server" Text="Showing available excavators and heavy industrial machinery" /></p>
                 </div>
                 <div class="mh-sort-wrap">
                     <label>Sort by:</label>
@@ -38,8 +38,7 @@
                         <div class="mh-eq-img-wrap">
                             <span class="mh-badge-available">Available</span>
                             <span class="mh-badge-featured">Featured</span>
-                            <img src="https://images.unsplash.com/photo-1621929747188-0b4dc28498d2?auto=format&fit=crop&w=1200&q=80"
-                                 alt="Caterpillar 320 Hydraulic Excavator" />
+                            <img src="Images/excavator.jpg" alt="Caterpillar 320 Hydraulic Excavator" />
                             <div class="mh-eq-brand-label">CATERPILLAR</div>
                             <div class="mh-eq-name-overlay">320 Hydraulic Excavator</div>
                         </div>
@@ -59,8 +58,8 @@
                                 <div class="mh-eq-price">28,000<small>/day</small></div>
                             </div>
                             <div class="mh-eq-buttons">
-                                <a href="BookingDetail.aspx" class="btn-outline-dark">More Details</a>
-                                <a href="SelectDate.aspx?machine=CAT320" class="btn-orange">Rent Now</a>
+                                <a href="EquipmentDetail.aspx?machine=CAT-320" class="btn-outline-dark">More Details</a>
+                                <a href="EquipmentDetail.aspx?machine=CAT-320" class="btn-orange">Rent Now</a>
                             </div>
                         </div>
                     </div>
@@ -69,8 +68,7 @@
                     <div class="mh-eq-card-small">
                         <div class="mh-eq-img-wrap-sm">
                             <span class="mh-badge-available">Available</span>
-                            <img src="https://images.unsplash.com/photo-1579847188804-ecba0e2ea330?auto=format&fit=crop&w=600&q=80"
-                                 alt="Komatsu PC210LC-11 Excavator" />
+                            <img src="Images/earthmoving.jpg" alt="Komatsu PC210LC-11 Excavator" />
                         </div>
                         <div class="mh-eq-card-body">
                             <div class="mh-eq-brand-sm">KOMATSU</div>
@@ -78,7 +76,7 @@
                             <div class="mh-eq-specs-sm"><span>22.1t</span><span>165 HP</span></div>
                             <div class="mh-eq-price-row-sm">
                                 <div><strong>14,500</strong><small>/day</small></div>
-                                <a href="SelectDate.aspx?machine=PC210LC" class="btn-orange-sm">Rent</a>
+                                <a href="EquipmentDetail.aspx?machine=KOM-210" class="btn-orange-sm">Rent</a>
                             </div>
                         </div>
                     </div>
@@ -87,8 +85,7 @@
                     <div class="mh-eq-card-small">
                         <div class="mh-eq-img-wrap-sm">
                             <span class="mh-badge-maintenance">Maintenance</span>
-                            <img src="https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=600&q=80"
-                                 alt="Volvo EC200E Crawler Excavator" />
+                            <img src="Images/roller.jpg" alt="Volvo EC200E Crawler Excavator" />
                         </div>
                         <div class="mh-eq-card-body">
                             <div class="mh-eq-brand-sm">VOLVO CE</div>
@@ -105,8 +102,7 @@
                     <div class="mh-eq-card-small">
                         <div class="mh-eq-img-wrap-sm">
                             <span class="mh-badge-available">Available</span>
-                            <img src="https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=600&q=80"
-                                 alt="JCB 220X Tracked Excavator" />
+                            <img src="Images/jcb.jpg" alt="JCB 220X Tracked Excavator" />
                         </div>
                         <div class="mh-eq-card-body">
                             <div class="mh-eq-brand-sm">JCB</div>
@@ -114,7 +110,7 @@
                             <div class="mh-eq-specs-sm"><span>22.7t</span><span>173 HP</span></div>
                             <div class="mh-eq-price-row-sm">
                                 <div><strong>15,200</strong><small>/day</small></div>
-                                <a href="SelectDate.aspx?machine=JCB220X" class="btn-orange-sm">Rent</a>
+                                <a href="EquipmentDetail.aspx?machine=JCB-220" class="btn-orange-sm">Rent</a>
                             </div>
                         </div>
                     </div>
@@ -123,8 +119,7 @@
                     <div class="mh-eq-card-small">
                         <div class="mh-eq-img-wrap-sm">
                             <span class="mh-badge-rented">Rented</span>
-                            <img src="https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=600&q=80"
-                                 alt="Hitachi ZAXIS210LC-6 Excavator" />
+                            <img src="Images/dumptruck.jpg" alt="Hitachi ZAXIS210LC-6 Excavator" />
                         </div>
                         <div class="mh-eq-card-body">
                             <div class="mh-eq-brand-sm">HITACHI</div>
@@ -132,7 +127,7 @@
                             <div class="mh-eq-specs-sm"><span>21.5t</span><span>163 HP</span></div>
                             <div class="mh-eq-price-row-sm">
                                 <div><strong>14,800</strong><small>/day</small></div>
-                                <a href="#" class="btn-outline-dark-sm">Waitlist</a>
+                                <a href="EquipmentDetail.aspx?machine=HIT-210" class="btn-outline-dark-sm">Waitlist</a>
                             </div>
                         </div>
                     </div>
@@ -140,7 +135,7 @@
                 </div>
             </asp:Panel>
 
-            <!-- ============ 2. DATA TABLE VIEW (Bound via DataTable) ============ -->
+            <!-- ============ 2. DATA TABLE VIEW (All DB Machines) ============ -->
             <asp:Panel ID="pnlMachinesTable" runat="server" Visible="false">
                 <div class="mh-table-responsive">
                     <table class="mh-data-table">
@@ -173,14 +168,14 @@
                                         <td><strong><%# Eval("Brand") %></strong></td>
                                         <td><%# Eval("Weight") %> / <%# Eval("Power") %></td>
                                         <td><%# Eval("Location") %></td>
-                                        <td><strong class="mh-table-price"><%# Eval("DailyRate") %><small style="font-size: 11px; color: #64748B;">/day</small></strong></td>
+                                        <td><strong class="mh-table-price"><%# FormatDailyRate(Eval("DailyRate"), Eval("DailyRateVal")) %></strong></td>
                                         <td>
                                             <span class='mh-bkg-badge <%# Eval("BadgeClass") %>'>
                                                 <%# Eval("Status") %>
                                             </span>
                                         </td>
                                         <td>
-                                            <a href='<%# Eval("RentUrl") %>' class="mh-btn-table-action" style='<%# (bool)Eval("IsAvailable") ? "" : "pointer-events: none; opacity: 0.5; background: #F1F5F9; color: #94A3B8 !important; border-color: #E2E8F0;" %>'>
+                                            <a href='<%# "EquipmentDetail.aspx?machine=" + Eval("MachineId") %>' class="mh-btn-table-action" style='<%# (bool)Eval("IsAvailable") ? "" : "pointer-events: none; opacity: 0.5; background: #F1F5F9; color: #94A3B8 !important; border-color: #E2E8F0;" %>'>
                                                 <%# (bool)Eval("IsAvailable") ? "Rent Now" : Eval("Status") %>
                                             </a>
                                         </td>

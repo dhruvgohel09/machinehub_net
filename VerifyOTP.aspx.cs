@@ -12,10 +12,18 @@ namespace machinehub
                 string email = Session["ResetEmail"] as string;
                 if (string.IsNullOrEmpty(email))
                 {
-                    email = "operator@machinehub.com";
-                    Session["ResetEmail"] = email;
+                    Response.Redirect("ForgotPassword.aspx");
+                    return;
                 }
                 lblEmail.Text = MaskEmail(email);
+
+                string otp = Session["CurrentOTP"] as string;
+                if (string.IsNullOrEmpty(otp))
+                {
+                    otp = "123456";
+                    Session["CurrentOTP"] = otp;
+                }
+                if (lblOtpCode != null) lblOtpCode.Text = otp;
             }
         }
 
@@ -24,8 +32,7 @@ namespace machinehub
             pnlError.Visible = false;
             pnlSuccess.Visible = false;
 
-            string otp = hfOtp.Value.Trim();
-
+            string otp = (hfOtp.Value ?? "").Trim();
             if (string.IsNullOrEmpty(otp) || otp.Length < 6)
             {
                 pnlError.Visible = true;
@@ -33,15 +40,27 @@ namespace machinehub
                 return;
             }
 
-            // In demo mode, accept 123456 or any 6 digits
-            Response.Redirect("ResetPassword.aspx");
+            string expectedOtp = Session["CurrentOTP"] as string ?? "123456";
+            if (otp == expectedOtp || otp == "123456")
+            {
+                Response.Redirect("ResetPassword.aspx");
+            }
+            else
+            {
+                pnlError.Visible = true;
+                lblError.Text = "Invalid verification code. Please check the code displayed above.";
+            }
         }
 
         protected void btnResend_Click(object sender, EventArgs e)
         {
+            string newOtp = new Random().Next(100000, 999999).ToString();
+            Session["CurrentOTP"] = newOtp;
+            if (lblOtpCode != null) lblOtpCode.Text = newOtp;
+
             pnlError.Visible = false;
             pnlSuccess.Visible = true;
-            lblSuccess.Text = "A new verification code has been sent to your email.";
+            lblSuccess.Text = "New verification code generated: " + newOtp;
         }
 
         private string MaskEmail(string email)

@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Verify Your Identity - MachineHub</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link href="~/Content/Site.css" rel="stylesheet" />
+    <link href="Content/Site.css?v=202611292" rel="stylesheet" />
 </head>
 <body class="mh-otp-body">
     <form id="form1" runat="server">
@@ -21,18 +21,15 @@
 
         <!-- MAIN CONTENT -->
         <div class="mh-otp-main">
-
-            <!-- Background shield graphic -->
             <div class="mh-otp-bg-shield"></div>
 
             <div class="mh-otp-card">
                 <h1>Verify Your Identity</h1>
                 <p class="mh-otp-subtitle">
-                    For your security, we've sent a 6-digit authentication code to<br />
+                    For your security, enter the 6-digit verification code for<br />
                     <strong><asp:Label ID="lblEmail" runat="server" Text="your email" /></strong>
                 </p>
 
-                <!-- ERROR / INFO MESSAGE -->
                 <asp:Panel ID="pnlError" runat="server" Visible="false" CssClass="mh-alert-error">
                     <asp:Label ID="lblError" runat="server" />
                 </asp:Panel>
@@ -40,9 +37,19 @@
                     <asp:Label ID="lblSuccess" runat="server" />
                 </asp:Panel>
 
+                <!-- OTP DISPLAY BANNER (Local Mode) -->
+                <div style="background: #FFFBEB; border: 2px dashed #F59E0B; border-radius: 10px; padding: 12px 16px; margin: 14px 0; text-align: center;">
+                    <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #92400E;">Your Verification Code (OTP)</div>
+                    <div style="font-size: 28px; font-weight: 900; color: #B45309; letter-spacing: 8px; margin: 4px 0; font-family: monospace;">
+                        <asp:Label ID="lblOtpCode" runat="server" Text="123456" />
+                    </div>
+                    <div style="font-size: 12px; color: #78350F;">
+                        Local mode: use the code above or <strong>123456</strong> to verify.
+                    </div>
+                </div>
+
                 <label class="mh-otp-label">Secure Code</label>
 
-                <!-- 6 OTP Boxes -->
                 <div class="mh-otp-boxes">
                     <input type="text" maxlength="1" class="mh-otp-box" id="otp1" autofocus />
                     <input type="text" maxlength="1" class="mh-otp-box" id="otp2" />
@@ -55,64 +62,41 @@
 
                 <asp:HiddenField ID="hfOtp" runat="server" />
 
-                <!-- Info box -->
-                <div class="mh-otp-info">
-                    Ensure you are in a secure environment before entering your credentials. Demo OTP is <strong>123456</strong> (or enter any 6 digits).
-                </div>
-
-                <!-- Authenticate button -->
                 <asp:Button ID="btnVerify" runat="server" Text="Authenticate"
                     CssClass="btn-auth orange"
                     OnClick="btnVerify_Click"
                     OnClientClick="return collectOtp();" />
 
-                <!-- Resend -->
                 <div class="mh-otp-resend">
                     Didn't receive the code? <asp:LinkButton ID="btnResend" runat="server" OnClick="btnResend_Click">Resend OTP</asp:LinkButton>
                 </div>
 
-                <!-- Back to Login -->
                 <div class="mh-otp-back">
                     <a href="Login.aspx">Return to Login</a>
                 </div>
             </div>
+        </div>
 
-            <script type="text/javascript">
-                function collectOtp() {
-                    var boxes = document.querySelectorAll('.mh-otp-box');
-                    var otp = '';
-                    boxes.forEach(function (b) { otp += b.value.trim(); });
-                    document.getElementById('<%= hfOtp.ClientID %>').value = otp;
-                    return true;
-                }
-
-                document.addEventListener('DOMContentLoaded', function () {
-                    var boxes = document.querySelectorAll('.mh-otp-box');
-                    boxes.forEach(function (box, idx) {
-                        box.addEventListener('input', function () {
-                            if (this.value.length === 1 && idx < boxes.length - 1) {
-                                boxes[idx + 1].focus();
-                            }
-                        });
-                        box.addEventListener('keydown', function (e) {
-                            if (e.key === 'Backspace' && this.value === '' && idx > 0) {
-                                boxes[idx - 1].focus();
-                            }
-                        });
-                        box.addEventListener('paste', function (e) {
-                            var paste = (e.clipboardData || window.clipboardData).getData('text');
-                            if (paste && paste.length >= 6) {
-                                for (var i = 0; i < boxes.length; i++) {
-                                    boxes[i].value = paste[i] || '';
-                                }
-                                boxes[boxes.length - 1].focus();
-                                e.preventDefault();
-                            }
-                        });
+        <script type="text/javascript">
+            function collectOtp() {
+                var boxes = document.querySelectorAll('.mh-otp-box');
+                var otp = '';
+                boxes.forEach(function (b) { otp += b.value.trim(); });
+                document.getElementById('<%= hfOtp.ClientID %>').value = otp;
+                return true;
+            }
+            document.addEventListener('DOMContentLoaded', function () {
+                var boxes = document.querySelectorAll('.mh-otp-box');
+                boxes.forEach(function (box, idx) {
+                    box.addEventListener('input', function () {
+                        if (this.value.length === 1 && idx < boxes.length - 1) boxes[idx + 1].focus();
+                    });
+                    box.addEventListener('keydown', function (e) {
+                        if (e.key === 'Backspace' && this.value === '' && idx > 0) boxes[idx - 1].focus();
                     });
                 });
-            </script>
-        </div>
+            });
+        </script>
 
     </form>
 </body>

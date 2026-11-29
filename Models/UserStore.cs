@@ -52,7 +52,45 @@ namespace machinehub
             }
         }
 
-        // returns user's full name if credentials are right, otherwise null
+
+        // Read the saved display name for the account settings page.
+        public static string GetName(string email)
+        {
+            lock (Lock)
+            {
+                var user = Load().FirstOrDefault(u => u[0].Equals(email, StringComparison.OrdinalIgnoreCase));
+                return user == null ? string.Empty : user[1];
+            }
+        }
+
+        // Read the saved phone number for the account settings page.
+        public static string GetPhone(string email)
+        {
+            lock (Lock)
+            {
+                var user = Load().FirstOrDefault(u => u[0].Equals(email, StringComparison.OrdinalIgnoreCase));
+                return user == null ? string.Empty : user[2];
+            }
+        }
+
+        // Update editable profile fields without changing the login email or password hash.
+        public static bool UpdateProfile(string email, string name, string phone)
+        {
+            lock (Lock)
+            {
+                var users = Load();
+                var target = users.FirstOrDefault(u => u[0].Equals(email, StringComparison.OrdinalIgnoreCase));
+                if (target == null) return false;
+
+                var updatedLines = users.Select(u => u[0].Equals(email, StringComparison.OrdinalIgnoreCase)
+                    ? string.Join("|", u[0], name.Replace("|", ""), phone.Replace("|", ""), u[3], u[4])
+                    : string.Join("|", u)).ToArray();
+                File.WriteAllLines(FilePath, updatedLines);
+                return true;
+            }
+        }
+
+        // Returns the user's full name when credentials are correct; otherwise null.
         public static string Validate(string email, string password)
         {
             lock (Lock)
@@ -74,46 +112,6 @@ namespace machinehub
                     : string.Join("|", u)).ToArray();
                 File.WriteAllLines(FilePath, lines);
             }
-        }
-        public static string[] GetUser(string email)
-        {
-            lock (Lock)
-            {
-                return Load().FirstOrDefault(u => u[0].Equals(email, StringComparison.OrdinalIgnoreCase));
-            }
-        }
-
-        public static void UpdateUser(string email, string name, string phone)
-        {
-            lock (Lock)
-            {
-                var lines = Load().Select(u => u[0].Equals(email, StringComparison.OrdinalIgnoreCase)
-                    ? string.Join("|", u[0], name.Replace("|", ""), phone.Replace("|", ""), u[3], u[4])
-                    : string.Join("|", u)).ToArray();
-                File.WriteAllLines(FilePath, lines);
-            }
-        }
-
-        public static System.Data.DataTable GetUsersDataTable()
-        {
-            var dt = new System.Data.DataTable("Users");
-            dt.Columns.Add("UserId", typeof(int));
-            dt.Columns.Add("Email", typeof(string));
-            dt.Columns.Add("FullName", typeof(string));
-            dt.Columns.Add("Phone", typeof(string));
-            dt.Columns.Add("Role", typeof(string));
-            dt.Columns.Add("Status", typeof(string));
-
-            lock (Lock)
-            {
-                var users = Load();
-                int id = 1;
-                foreach (var u in users)
-                {
-                    dt.Rows.Add(id++, u[0], u[1], u[2], "Customer", "Active");
-                }
-            }
-            return dt;
         }
     }
 }

@@ -189,7 +189,7 @@
                         <h2>Booking Summary</h2>
 
                         <div class="mh-bk-machine">
-                            <img src="https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=200&q=80"
+                            <img src="<%= MachineImage %>"
                                  alt="<%= MachineName %>" />
                             <div>
                                 <strong><%= MachineName %></strong>

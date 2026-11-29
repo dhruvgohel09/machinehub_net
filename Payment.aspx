@@ -1,4 +1,4 @@
-﻿<%@ Page Title="Secure Payment" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Payment.aspx.cs" Inherits="machinehub.Payment" %>
+<%@ Page Title="Secure Payment" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="Payment.aspx.cs" Inherits="machinehub.Payment" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="MainContent" runat="server">
 
@@ -142,52 +142,48 @@
 
                         <div class="mh-pay-summary-head">
                             <h2>Booking Summary</h2>
-                            <small>Order #MH-9982-IN</small>
+                            <small>Order <%= Session["BookingId"] != null ? "#" + Session["BookingId"].ToString() : "#MH-9982-IN" %></small>
                         </div>
 
                         <div class="mh-pay-machine">
-                            <img src="https://images.unsplash.com/photo-1621929747188-0b4dc28498d2?auto=format&fit=crop&w=200&q=80"
-                                 alt="Caterpillar 320 Excavator" />
+                            <img src="<%= Session["SelectedMachineImage"] ?? "Images/excavator.jpg" %>"
+                                 alt="<%= MachineName %>" />
                             <div>
-                                <strong>Caterpillar 320</strong>
-                                <small>Excavator</small>
+                                <strong><%= MachineName %></strong>
+                                <small><%= MachineCategory %></small>
                                 <small class="mh-pay-mut">Heavy Machinery</small>
                             </div>
                         </div>
 
                         <div class="mh-pay-line">
                             <span>Duration</span>
-                            <strong>5 Days</strong>
+                            <strong><%= MachineDuration %></strong>
                         </div>
                         <div class="mh-pay-line">
-                            <span>Start Date</span>
-                            <strong>Oct 12, 2026</strong>
-                        </div>
-                        <div class="mh-pay-line">
-                            <span>End Date</span>
-                            <strong>Oct 16, 2026</strong>
+                            <span>Rental Dates</span>
+                            <strong><%= MachineDates %></strong>
                         </div>
 
                         <div class="mh-pay-divider"></div>
 
                         <div class="mh-pay-line">
                             <span>Rental Fee</span>
-                            <strong>45,000</strong>
+                            <strong>₹<%= RentalFee %></strong>
                         </div>
                         <div class="mh-pay-line">
                             <span>Transport</span>
-                            <strong>5,000</strong>
+                            <strong>₹<%= DeliveryFee %></strong>
                         </div>
                         <div class="mh-pay-line">
                             <span>Taxes (18% GST)</span>
-                            <strong>9,000</strong>
+                            <strong>₹<%= Taxes %></strong>
                         </div>
 
                         <div class="mh-pay-divider"></div>
 
                         <div class="mh-pay-total">
                             <span>Total Amount</span>
-                            <strong>59,000</strong>
+                            <strong>₹<%= TotalAmount %></strong>
                         </div>
 
                         <asp:Button ID="btnPay" runat="server"

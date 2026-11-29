@@ -18,9 +18,9 @@
                     <!-- CALENDAR CARD -->
                     <div class="mh-calendar-card">
                         <div class="mh-cal-nav-row">
-                            <button type="button" class="mh-cal-arrow" onclick="prevMonth()">&lt;</button>
-                            <h2 class="mh-cal-month-title">October 2026</h2>
-                            <button type="button" class="mh-cal-arrow" onclick="nextMonth()">&gt;</button>
+                            <button type="button" class="mh-cal-arrow" onclick="prevMonth()" aria-label="Previous Month">&lt;</button>
+                            <h2 class="mh-cal-month-title" id="calMonthTitle">October 2026</h2>
+                            <button type="button" class="mh-cal-arrow" onclick="nextMonth()" aria-label="Next Month">&gt;</button>
                         </div>
 
                         <div class="mh-cal-weekdays-grid">
@@ -99,7 +99,7 @@
                     <!-- TIME SELECTION CARD -->
                     <div class="mh-time-selection-card">
                         <div class="mh-time-field">
-                            <label>Pick-up Time (Oct 14)</label>
+                            <label id="lblPickupDate">Pick-up Time (Oct 14)</label>
                             <asp:DropDownList ID="ddlPickupTime" runat="server" CssClass="mh-time-select">
                                 <asp:ListItem Value="08:00 AM">08:00 AM</asp:ListItem>
                                 <asp:ListItem Value="09:00 AM">09:00 AM</asp:ListItem>
@@ -110,7 +110,7 @@
                             </asp:DropDownList>
                         </div>
                         <div class="mh-time-field">
-                            <label>Return Time (Oct 18)</label>
+                            <label id="lblReturnDate">Return Time (Oct 18)</label>
                             <asp:DropDownList ID="ddlReturnTime" runat="server" CssClass="mh-time-select">
                                 <asp:ListItem Value="03:00 PM">03:00 PM</asp:ListItem>
                                 <asp:ListItem Value="04:00 PM">04:00 PM</asp:ListItem>
@@ -158,7 +158,7 @@
                                     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
                                     <circle cx="12" cy="10" r="3"></circle>
                                 </svg>
-                                <span>Mumbai, MH</span>
+                                <span><%= MachineLocation %></span>
                             </div>
                         </div>
 
@@ -212,16 +212,88 @@
 
     <!-- CALENDAR SELECTION SCRIPT -->
     <script>
+        var curYear = 2026;
+        var curMonth = 9; // 0-indexed: 9 = October
+        var monthNames = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+        var shortMonthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
         var startDay = 14;
         var endDay = 18;
-        var dailyRate = 4500;
+        var dailyRate = <%= DailyRateVal %>;
+
+        function renderCalendar() {
+            var titleEl = document.getElementById('calMonthTitle');
+            if (titleEl) titleEl.innerText = monthNames[curMonth] + " " + curYear;
+
+            var firstDay = new Date(curYear, curMonth, 1).getDay(); // 0 = Sun
+            var totalDays = new Date(curYear, curMonth + 1, 0).getDate();
+
+            var grid = document.getElementById('calDaysGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            // Leading empty cells
+            for (var e = 0; e < firstDay; e++) {
+                var emptyCell = document.createElement('div');
+                emptyCell.className = 'mh-cal-cell empty';
+                grid.appendChild(emptyCell);
+            }
+
+            for (var d = 1; d <= totalDays; d++) {
+                var cell = document.createElement('div');
+                cell.className = 'mh-cal-cell';
+                cell.setAttribute('data-day', d);
+                cell.innerText = d;
+                cell.addEventListener('click', function () {
+                    handleDayClick(parseInt(this.getAttribute('data-day')));
+                });
+                grid.appendChild(cell);
+            }
+
+            updateSelectionUI();
+        }
+
+        function handleDayClick(d) {
+            if (!d || d <= 0) return;
+            if (!startDay || (startDay && endDay && startDay !== endDay)) {
+                startDay = d;
+                endDay = d; // Default to 1 day rental on first click!
+            } else if (startDay && endDay && startDay === endDay) {
+                if (d < startDay) {
+                    endDay = startDay;
+                    startDay = d;
+                } else {
+                    endDay = d;
+                }
+            } else {
+                startDay = d;
+                endDay = d;
+            }
+            updateSelectionUI();
+        }
+
+        function prevMonth() {
+            curMonth--;
+            if (curMonth < 0) { curMonth = 11; curYear--; }
+            startDay = 1; endDay = Math.min(3, new Date(curYear, curMonth + 1, 0).getDate());
+            renderCalendar();
+        }
+
+        function nextMonth() {
+            curMonth++;
+            if (curMonth > 11) { curMonth = 0; curYear++; }
+            startDay = 1; endDay = Math.min(3, new Date(curYear, curMonth + 1, 0).getDate());
+            renderCalendar();
+        }
 
         function updateSelectionUI() {
             var cells = document.querySelectorAll('.mh-cal-cell[data-day]');
             cells.forEach(function (c) {
                 var d = parseInt(c.getAttribute('data-day'));
                 c.classList.remove('selected', 'start', 'end', 'in-range');
-                if (d === startDay) {
+                if (startDay === endDay && d === startDay) {
+                    c.classList.add('selected', 'start');
+                } else if (d === startDay) {
                     c.classList.add('selected', 'start');
                 } else if (d === endDay) {
                     c.classList.add('selected', 'end');
@@ -230,64 +302,54 @@
                 }
             });
 
-            var days = (endDay - startDay) + 1;
+            var sMonth = shortMonthNames[curMonth];
+            var days = Math.max(1, (endDay - startDay) + 1);
             var rental = days * dailyRate;
             var delivery = 1200;
             var tax = Math.round(rental * 0.18 + delivery * 0.18);
             var total = rental + delivery + tax;
 
-            var dateStr = "Oct " + startDay + " - Oct " + endDay;
-            var fullDateStr = dateStr + ", 2026";
-            var durStr = days + " Days";
+            var dateStr = startDay === endDay ? (sMonth + " " + startDay) : (sMonth + " " + startDay + " - " + sMonth + " " + endDay);
+            var fullDateStr = dateStr + ", " + curYear;
+            var durStr = days === 1 ? "1 Day" : (days + " Days");
 
-            document.getElementById('dispDates').innerText = dateStr;
-            document.getElementById('dispDuration').innerText = durStr;
-            document.getElementById('dispRentalLabel').innerText = "Rental Cost (" + days + " days)";
-            document.getElementById('dispRentalCost').innerText = rental.toLocaleString('en-IN');
-            document.getElementById('dispDeliveryFee').innerText = delivery.toLocaleString('en-IN');
-            document.getElementById('dispTaxes').innerText = tax.toLocaleString('en-IN');
-            document.getElementById('dispTotal').innerText = total.toLocaleString('en-IN');
+            var dispDates = document.getElementById('dispDates');
+            if (dispDates) dispDates.innerText = dateStr;
+            var dispDur = document.getElementById('dispDuration');
+            if (dispDur) dispDur.innerText = durStr;
+            var dispRLabel = document.getElementById('dispRentalLabel');
+            if (dispRLabel) dispRLabel.innerText = "Rental Cost (" + durStr + ")";
+            var dispRCost = document.getElementById('dispRentalCost');
+            if (dispRCost) dispRCost.innerText = rental.toLocaleString('en-IN');
+            var dispDFee = document.getElementById('dispDeliveryFee');
+            if (dispDFee) dispDFee.innerText = delivery.toLocaleString('en-IN');
+            var dispTax = document.getElementById('dispTaxes');
+            if (dispTax) dispTax.innerText = tax.toLocaleString('en-IN');
+            var dispTot = document.getElementById('dispTotal');
+            if (dispTot) dispTot.innerText = total.toLocaleString('en-IN');
 
-            document.getElementById('<%= hdnSelectedDates.ClientID %>').value = fullDateStr;
-            document.getElementById('<%= hdnDuration.ClientID %>').value = durStr;
-            document.getElementById('<%= hdnRentalCost.ClientID %>').value = rental.toLocaleString('en-IN');
-            document.getElementById('<%= hdnDeliveryFee.ClientID %>').value = delivery.toLocaleString('en-IN');
-            document.getElementById('<%= hdnTaxes.ClientID %>').value = tax.toLocaleString('en-IN');
-            document.getElementById('<%= hdnTotal.ClientID %>').value = total.toLocaleString('en-IN');
+            var lblPickup = document.getElementById('lblPickupDate');
+            if (lblPickup) lblPickup.innerText = "Pick-up Time (" + sMonth + " " + startDay + ")";
+            var lblReturn = document.getElementById('lblReturnDate');
+            if (lblReturn) lblReturn.innerText = "Return Time (" + sMonth + " " + endDay + ")";
+
+            var hdnDates = document.getElementById('<%= hdnSelectedDates.ClientID %>');
+            if (hdnDates) hdnDates.value = fullDateStr;
+            var hdnDur = document.getElementById('<%= hdnDuration.ClientID %>');
+            if (hdnDur) hdnDur.value = durStr;
+            var hdnRCost = document.getElementById('<%= hdnRentalCost.ClientID %>');
+            if (hdnRCost) hdnRCost.value = rental.toLocaleString('en-IN');
+            var hdnDFee = document.getElementById('<%= hdnDeliveryFee.ClientID %>');
+            if (hdnDFee) hdnDFee.value = delivery.toLocaleString('en-IN');
+            var hdnTax = document.getElementById('<%= hdnTaxes.ClientID %>');
+            if (hdnTax) hdnTax.value = tax.toLocaleString('en-IN');
+            var hdnTot = document.getElementById('<%= hdnTotal.ClientID %>');
+            if (hdnTot) hdnTot.value = total.toLocaleString('en-IN');
         }
 
-        document.querySelectorAll('.mh-cal-cell[data-day]').forEach(function (c) {
-            c.addEventListener('click', function () {
-                var d = parseInt(this.getAttribute('data-day'));
-                if (d <= 0) return;
-                if (!startDay || (startDay && endDay)) {
-                    startDay = d;
-                    endDay = null;
-                } else if (startDay && !endDay) {
-                    if (d < startDay) {
-                        endDay = startDay;
-                        startDay = d;
-                    } else if (d === startDay) {
-                        endDay = d;
-                    } else {
-                        endDay = d;
-                    }
-                }
-                if (startDay && endDay) {
-                    updateSelectionUI();
-                } else if (startDay) {
-                    var cells = document.querySelectorAll('.mh-cal-cell[data-day]');
-                    cells.forEach(function (cell) {
-                        var cd = parseInt(cell.getAttribute('data-day'));
-                        cell.classList.remove('selected', 'start', 'end', 'in-range');
-                        if (cd === startDay) cell.classList.add('selected', 'start');
-                    });
-                }
-            });
+        document.addEventListener('DOMContentLoaded', function () {
+            renderCalendar();
         });
-
-        function prevMonth() { /* demo toggle */ }
-        function nextMonth() { /* demo toggle */ }
     </script>
 
 </asp:Content>

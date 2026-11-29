@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Login - MachineHub</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link href="~/Content/Site.css" rel="stylesheet" />
+    <link href="Content/Site.css?v=202611292" rel="stylesheet" />
 </head>
 <body class="mh-auth-body">
     <form id="form1" runat="server">
@@ -20,7 +20,7 @@
         </header>
 
         <!-- MAIN CONTENT -->
-        <main class="mh-auth-main">
+        <main class="mh-auth-main" style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.78) 0%, rgba(15, 23, 42, 0.58) 100%), url('<%= ResolveUrl(LoginBgImage) %>') center/cover no-repeat; min-height: calc(100vh - 130px); display: flex; align-items: center; justify-content: center; padding: 40px 16px;">
             <div class="mh-auth-card">
                 <h1>Welcome Back</h1>
                 <p class="subtitle">Enter your credentials to access your portal.</p>
@@ -67,7 +67,7 @@
                         <a href="ForgotPassword.aspx" class="forgot">Forgot Password?</a>
                     </label>
                     <div class="mh-input-wrap">
-                        <asp:TextBox ID="txtPassword" runat="server" TextMode="Password" placeholder="••••••••" />
+                        <asp:TextBox ID="txtPassword" runat="server" TextMode="Password" placeholder="********" />
                     </div>
 
                     <!--  .NET RequiredFieldValidator -->
@@ -78,12 +78,11 @@
                         Display="Dynamic"
                         ValidationGroup="vgLogin" />
 
-                    <!-- .NET RegularExpressionValidator (disabled on login so any existing password format works) -->
+                    <!--  .NET RegularExpressionValidator (Strong password) -->
                     <asp:RegularExpressionValidator ID="revPassword" runat="server"
                         ControlToValidate="txtPassword"
-                        Enabled="false"
-                        ValidationExpression="^.{1,100}$"
-                        ErrorMessage="Password is required."
+                        ValidationExpression="^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$"
+                        ErrorMessage="Password must be 8+ chars with 1 Upper, 1 Lower, 1 Digit, 1 Special."
                         ForeColor="Red"
                         Display="Dynamic"
                         ValidationGroup="vgLogin" />
@@ -98,8 +97,12 @@
                 <div class="mh-auth-footer">
                     Don't have an account? <a href="Register.aspx">Create account</a>
                 </div>
-            </div>
 
+                <div class="mh-auth-admin-subtle">
+                    <span>Looking for administrator access?</span>
+                    <a href="Admin/Login.aspx">Admin Portal &rarr;</a>
+                </div>
+            </div>
         </main>
 
         <!-- FOOTER -->
@@ -107,13 +110,12 @@
             <div class="container">
                 <div class="brand">Machine<span>Hub</span></div>
                 <div class="links">
-                    <a href="#">Privacy Policy</a>
-                    <a href="#">Terms of Service</a>
-                    <a href="#">Support</a>
+                    <a href="About.aspx">Privacy Policy</a>
+                    <a href="About.aspx">Terms of Service</a>
+                    <a href="Contact.aspx">Support</a>
                     <a href="Contact.aspx">Contact Us</a>
                 </div>
-
-                <div class="copyright">&copy; 2026 MachineHub. All rights reserved.</div>
+                <div class="copyright">© 2026 MachineHub. All rights reserved.</div>
             </div>
         </footer>
 

@@ -9,124 +9,103 @@ namespace machinehub
     {
         protected void Page_Load(object sender, EventArgs e)
         {
+            if (!Request.IsAuthenticated)
+            {
+                Response.Redirect("Login.aspx?ReturnUrl=" + Server.UrlEncode(Request.RawUrl), false);
+                Context.ApplicationInstance.CompleteRequest();
+                return;
+            }
+
             if (!IsPostBack)
             {
-                // Resolve current user's email
-                string email = (User != null && User.Identity.IsAuthenticated)
-                    ? User.Identity.Name
-                    : (Session["ResetEmail"] as string ?? "dhruv@example.com");
+                string email = User.Identity.Name ?? string.Empty;
+                string name  = Session["UserName"] as string;
+                string phone = "";
 
-                if (!string.IsNullOrEmpty(email))
+                try
                 {
-                    txtEmail.Text = email;
-
-                    // ✅ Load profile from MachineHubDB.Users
-                    DataRow u = DbHelper.GetUserByEmail(email);
-                    if (u != null)
+                    DataRow userRow = DbHelper.GetUserByEmail(email);
+                    if (userRow != null)
                     {
-                        string fullName = u["FullName"].ToString();
-                        string phone    = u["Phone"].ToString();
-
-                        lblUserDisplayName.Text = fullName;
-                        txtFullName.Text        = fullName;
-                        lblUserPhone.Text       = phone;
-                        txtPhone.Text           = phone;
-
-                        Session["UserName"] = fullName;
-                    }
-                    else if (Session["UserName"] != null)
-                    {
-                        lblUserDisplayName.Text = Session["UserName"].ToString();
-                        txtFullName.Text        = Session["UserName"].ToString();
+                        if (string.IsNullOrWhiteSpace(name))
+                            name = userRow["FullName"].ToString();
+                        phone = userRow["Phone"].ToString();
                     }
                 }
+                catch { }
+
+                if (string.IsNullOrWhiteSpace(name)) name = UserStore.GetName(email);
+                if (string.IsNullOrWhiteSpace(phone)) phone = UserStore.GetPhone(email);
+
+                if (!string.IsNullOrWhiteSpace(name)) txtFullName.Text = name;
+                lblUserDisplayName.Text = string.IsNullOrWhiteSpace(name) ? email : name;
+                txtEmail.Text           = email;
+                txtEmail.ReadOnly       = true;
+                txtPhone.Text           = phone;
+                lblUserPhone.Text       = phone;
+                txtCompany.Text         = Session["UserCompany"] as string ?? string.Empty;
+                txtAddress.Text         = Session["UserAddress"] as string ?? string.Empty;
             }
         }
 
-        // ── TAB 1: Save Personal Info ────────────────────────────────────
         protected void btnSave_Click(object sender, EventArgs e)
         {
-            string newName  = txtFullName.Text.Trim();
-            string newPhone = txtPhone.Text.Trim();
-            string email    = txtEmail.Text.Trim().ToLower();
+            pnlSuccess.Visible = false;
+            string name  = txtFullName.Text.Trim();
+            string phone = Regex.Replace(txtPhone.Text.Trim(), @"[\s()+-]", "");
+            string email = User.Identity.Name ?? string.Empty;
 
-            if (!string.IsNullOrEmpty(newName))
+            if (!Regex.IsMatch(name, @"^[a-zA-Z][a-zA-Z .'-]{2,49}$"))
             {
-                Session["UserName"]     = newName;
-                lblUserDisplayName.Text = newName;
+                ShowError("Enter a valid full name (3–50 characters).");
+                return;
+            }
+            if (!Regex.IsMatch(phone, @"^[6-9][0-9]{9}$"))
+            {
+                ShowError("Enter a valid 10-digit Indian mobile number.");
+                return;
+            }
+            if (txtCompany.Text.Trim().Length > 100 || txtAddress.Text.Trim().Length > 250)
+            {
+                ShowError("Company name or address is too long.");
+                return;
             }
 
-            if (!string.IsNullOrEmpty(newPhone))
-                lblUserPhone.Text = newPhone;
-
-            // ✅ Persist to MachineHubDB
-            if (!string.IsNullOrEmpty(email))
+            bool saved = false;
+            try
             {
-                DbHelper.UpdateUserProfile(
-                    email,
-                    string.IsNullOrEmpty(newName)  ? "User" : newName,
-                    string.IsNullOrEmpty(newPhone) ? ""     : newPhone);
+                if (DbHelper.UserExists(email))
+                {
+                    DbHelper.UpdateUserProfile(email, name, phone);
+                    saved = true;
+                }
+            }
+            catch { }
+
+            if (UserStore.UpdateProfile(email, name, phone))
+                saved = true;
+
+            if (!saved)
+            {
+                ShowError("We could not save your profile. Please sign in again and retry.");
+                return;
             }
 
-            pnlSuccess.Visible = true;
-            lblSuccess.Text    = "✓ Personal info saved successfully!";
+            Session["UserName"]    = name;
+            Session["UserCompany"] = txtCompany.Text.Trim();
+            Session["UserAddress"] = txtAddress.Text.Trim();
+            txtPhone.Text          = phone;
+            lblUserDisplayName.Text = name;
+            lblUserPhone.Text      = phone;
+            pnlError.Visible       = false;
+            pnlSuccess.Visible     = true;
+            lblSuccess.Text        = "Profile changes saved successfully.";
         }
 
-        // ── TAB 2: Change Password ───────────────────────────────────────
-        protected void btnChangePwd_Click(object sender, EventArgs e)
+        private void ShowError(string message)
         {
-            pnlPwdError.Visible   = false;
-            pnlPwdSuccess.Visible = false;
-
-            string email      = (User != null && User.Identity.IsAuthenticated) ? User.Identity.Name : txtEmail.Text.Trim().ToLower();
-            string currentPwd = txtCurrentPwd.Text;
-            string newPwd     = txtNewPwd.Text.Trim();
-            string confirmPwd = txtConfirmPwd.Text.Trim();
-
-            // ── Validation ────────────────────────────────────────────────
-            if (string.IsNullOrEmpty(currentPwd))
-            { ShowPwdError("Please enter your current password."); return; }
-
-            // Verify current password is correct
-            string validName = DbHelper.ValidateLogin(email, currentPwd);
-            if (validName == null)
-            { ShowPwdError("Current password is incorrect."); return; }
-
-            if (string.IsNullOrEmpty(newPwd) || newPwd.Length < 8)
-            { ShowPwdError("New password must be at least 8 characters."); return; }
-
-            if (!Regex.IsMatch(newPwd, @"[A-Z]"))
-            { ShowPwdError("Password must include at least one uppercase letter."); return; }
-
-            if (!Regex.IsMatch(newPwd, @"[0-9]"))
-            { ShowPwdError("Password must include at least one number."); return; }
-
-            if (!Regex.IsMatch(newPwd, @"[!@#$%^&*(),.?""{}|<>_\-]"))
-            { ShowPwdError("Password must include at least one special character."); return; }
-
-            if (newPwd != confirmPwd)
-            { ShowPwdError("New passwords do not match."); return; }
-
-            if (newPwd == currentPwd)
-            { ShowPwdError("New password must be different from your current password."); return; }
-
-            // ✅ Update password in MachineHubDB
-            DbHelper.SetPassword(email, newPwd);
-
-            // Clear fields
-            txtCurrentPwd.Text = "";
-            txtNewPwd.Text     = "";
-            txtConfirmPwd.Text = "";
-
-            pnlPwdSuccess.Visible = true;
-            lblPwdSuccess.Text    = "✓ Password updated successfully! Use your new password next time you log in.";
-        }
-
-        // ── Helpers ──────────────────────────────────────────────────────
-        private void ShowPwdError(string msg)
-        {
-            pnlPwdError.Visible = true;
-            lblPwdError.Text    = msg;
+            pnlError.Visible = true;
+            lblError.Text    = message;
         }
     }
 }

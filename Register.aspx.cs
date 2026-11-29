@@ -14,7 +14,6 @@ namespace machinehub
 
         protected void btnRegister_Click(object sender, EventArgs e)
         {
-            // ✅ STEP 1: .NET Validation Controls check
             if (!Page.IsValid) return;
 
             string name     = txtFullName.Text.Trim();
@@ -24,8 +23,6 @@ namespace machinehub
 
             pnlError.Visible   = false;
             pnlSuccess.Visible = false;
-
-            // ========== SERVER-SIDE VALIDATION ==========
 
             if (string.IsNullOrEmpty(name))
             { ShowError("Please enter your full name."); return; }
@@ -63,15 +60,21 @@ namespace machinehub
             if (!Regex.IsMatch(password, @"[A-Z]"))
             { ShowError("Password must contain at least one capital letter."); return; }
 
-            // ✅ Save user to MachineHubDB
-            if (!DbHelper.CreateUser(email, name, phone, password))
+            // Save to SQL DB & sync to UserStore
+            bool dbExists = false;
+            try { dbExists = DbHelper.UserExists(email); } catch { }
+
+            if (dbExists || UserStore.Exists(email))
             {
                 ShowError("An account with this email already exists.");
                 return;
             }
 
+            try { DbHelper.CreateUser(email, name, phone, password, "Customer"); } catch { }
+            UserStore.Create(email, name, phone, password);
+
             pnlSuccess.Visible = true;
-            lblSuccess.Text    = "✓ Account created successfully! You can now log in.";
+            lblSuccess.Text    = "✓ Account created successfully! No email confirmation needed. You can now log in directly.";
 
             txtFullName.Text        = "";
             txtEmail.Text           = "";

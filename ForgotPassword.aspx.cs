@@ -12,7 +12,6 @@ namespace machinehub
 
         protected void btnSendOTP_Click(object sender, EventArgs e)
         {
-            // ✅ .NET Server-side validation check
             if (!Page.IsValid) return;
 
             string email = txtEmail.Text.Trim().ToLower();
@@ -26,10 +25,15 @@ namespace machinehub
             if (!IsValidEmail(email))
             { ShowError("Please enter a valid email address."); return; }
 
-            // ✅ Check against MachineHubDB
-            if (DbHelper.UserExists(email))
+            bool exists = false;
+            try { exists = DbHelper.UserExists(email); } catch { }
+            if (!exists) exists = UserStore.Exists(email);
+
+            if (exists)
             {
+                string otp = new Random().Next(100000, 999999).ToString();
                 Session["ResetEmail"] = email;
+                Session["CurrentOTP"] = otp;
                 Response.Redirect("VerifyOTP.aspx");
             }
             else
@@ -44,7 +48,6 @@ namespace machinehub
             lblError.Text    = msg;
         }
 
-        // ✅ Server-side Email validation
         private bool IsValidEmail(string email)
         {
             if (string.IsNullOrWhiteSpace(email)) return false;

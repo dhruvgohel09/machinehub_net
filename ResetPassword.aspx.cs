@@ -8,8 +8,7 @@ namespace machinehub
     {
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["ResetEmail"] == null)
-                Response.Redirect("ForgotPassword.aspx");
+            if (Session["ResetEmail"] == null) Response.Redirect("ForgotPassword.aspx");
         }
 
         protected void btnUpdate_Click(object sender, EventArgs e)
@@ -19,8 +18,6 @@ namespace machinehub
 
             pnlError.Visible   = false;
             pnlSuccess.Visible = false;
-
-            // ========== VALIDATION ==========
 
             if (string.IsNullOrEmpty(newPwd))
             { ShowError("Please enter a new password."); return; }
@@ -40,9 +37,12 @@ namespace machinehub
             if (newPwd != confirmPwd)
             { ShowError("Passwords do not match."); return; }
 
-            // ✅ Update password in MachineHubDB (PBKDF2 hashed)
-            DbHelper.SetPassword((string)Session["ResetEmail"], newPwd);
+            string resetEmail = (string)Session["ResetEmail"];
+            try { if (DbHelper.UserExists(resetEmail)) DbHelper.SetPassword(resetEmail, newPwd); } catch { }
+            if (UserStore.Exists(resetEmail)) UserStore.SetPassword(resetEmail, newPwd);
+
             Session.Remove("ResetEmail");
+            Session.Remove("CurrentOTP");
             Response.Redirect("PasswordUpdated.aspx");
         }
 

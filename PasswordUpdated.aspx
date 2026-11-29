@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Password Updated - MachineHub</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link href="~/Content/Site.css" rel="stylesheet" />
+    <link href="Content/Site.css?v=202611292" rel="stylesheet" />
 </head>
 <body class="mh-success-body">
     <form id="form1" runat="server">
@@ -28,7 +28,7 @@
                 <a href="Login.aspx" class="mh-success-btn">Back to Login</a>
 
                 <div class="mh-success-footer">
-                    Need further assistance? <a href="#">Contact Support</a>
+                    Need further assistance? <a href="Contact.aspx">Contact Support</a>
                 </div>
             </div>
         </div>
@@ -38,10 +38,10 @@
             <div class="container">
                 <div class="brand">Machine<span>Hub</span></div>
                 <div class="links">
-                    <a href="#">Privacy Policy</a>
-                    <a href="#">Terms of Service</a>
-                    <a href="#">Support</a>
-                    <a href="#">Contact Us</a>
+                    <a href="About.aspx">Privacy Policy</a>
+                    <a href="About.aspx">Terms of Service</a>
+                    <a href="Contact.aspx">Support</a>
+                    <a href="Contact.aspx">Contact Us</a>
                 </div>
                 <div class="copyright">© 2026 MachineHub. All rights reserved.</div>
             </div>
