@@ -11,6 +11,18 @@ namespace MachineHub
         public List<CategoryItem> Categories { get; set; } = new List<CategoryItem>();
         public List<CustomerItem> Customers { get; set; } = new List<CustomerItem>();
         public List<BookingItem> Bookings { get; set; } = new List<BookingItem>();
+        public List<UserActivityItem> Activities { get; set; } = new List<UserActivityItem>();
+    }
+
+    public class UserActivityItem
+    {
+        public string ActivityType { get; set; }
+        public string UserName { get; set; }
+        public string UserEmail { get; set; }
+        public string Details { get; set; }
+        public string Status { get; set; }
+        public DateTime ActivityTime { get; set; }
+        public string TimeText => ActivityTime.ToString("dd MMM yyyy, hh:mm tt");
     }
 
     public class AdminProfile
@@ -53,6 +65,7 @@ namespace MachineHub
     public class BookingItem
     {
         public int Id { get; set; }
+        public string DbId { get; set; }
         public int CustomerId { get; set; }
         public int EquipmentId { get; set; }
         public DateTime StartDate { get; set; }
@@ -61,5 +74,6 @@ namespace MachineHub
         public string Status { get; set; } = "Pending";
         public bool Paid { get; set; }
         public DateTime? PaidOn { get; set; }
+        public string PaymentMethod { get; set; }
     }
 }

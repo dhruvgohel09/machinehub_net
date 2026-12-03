@@ -1,6 +1,7 @@
-// Persistent local demo storage. All mutations run under one lock.
+// Live SQL-backed storage for MachineHub Admin, synced with Customer web database (MachineHubDB).
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -8,6 +9,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Web;
 using System.Web.Script.Serialization;
+using machinehub;
 
 namespace MachineHub
 {
@@ -18,26 +20,293 @@ namespace MachineHub
 
         public static HubData Read()
         {
-            lock (Gate) { return ReadUnsafe(); }
+            lock (Gate) { return ReadLive(); }
         }
 
         public static void Update(Action<HubData> action)
         {
             lock (Gate)
             {
-                HubData data = ReadUnsafe();
+                HubData data = ReadLive();
+
+                // Snapshot before mutation so we can sync changes to SQL
+                var oldCatIds = data.Categories.ToDictionary(c => c.Id, c => new { c.Name, c.Active });
+                var oldEqById = data.Equipment.ToDictionary(e => e.Id, e => new { e.Code, e.Name, e.CategoryId, e.Location, e.PricePerDay, e.Status });
+                var oldCustById = data.Customers.ToDictionary(c => c.Id, c => new { c.Name, c.Email, c.Phone, c.Active });
+                var oldBkById = data.Bookings.ToDictionary(b => b.Id, b => new { b.DbId, b.Status, b.Paid });
+
                 action(data);
-                WriteUnsafe(data);
+
+                SyncToDatabase(data, oldCatIds, oldEqById, oldCustById, oldBkById);
+                SaveAdminProfileUnsafe(data.Admin);
             }
         }
 
-        private static HubData ReadUnsafe()
+        private static HubData ReadLive()
         {
-            if (!File.Exists(PathName)) WriteUnsafe(Seed());
+            HubData json = ReadJsonUnsafe();
+            try
+            {
+                var d = new HubData { Admin = json.Admin };
+
+                // 1. Categories
+                DataTable dtCats = DbHelper.GetAllCategoriesAdmin();
+                foreach (DataRow r in dtCats.Rows)
+                {
+                    d.Categories.Add(new CategoryItem
+                    {
+                        Id = Convert.ToInt32(r["CategoryId"]),
+                        Name = r["CategoryName"].ToString(),
+                        Active = r["IsActive"] != DBNull.Value && Convert.ToBoolean(r["IsActive"])
+                    });
+                }
+
+                // 2. Equipment (Machines)
+                DataTable dtMach = DbHelper.GetAllMachinesAdmin();
+                var machCodeToIntId = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                int eqIdx = 1;
+                foreach (DataRow r in dtMach.Rows)
+                {
+                    string code = r["MachineId"].ToString();
+                    string brand = r["Brand"].ToString();
+                    string model = r["ModelName"].ToString();
+                    string fullName = string.IsNullOrWhiteSpace(brand) ? model : (brand + " " + model);
+                    int id = eqIdx++;
+                    machCodeToIntId[code] = id;
+                    d.Equipment.Add(new EquipmentItem
+                    {
+                        Id = id,
+                        Code = code,
+                        Name = fullName,
+                        CategoryId = r["CategoryId"] != DBNull.Value ? Convert.ToInt32(r["CategoryId"]) : 1,
+                        Location = r["Location"].ToString(),
+                        PricePerDay = r["DailyRateVal"] != DBNull.Value ? Convert.ToDecimal(r["DailyRateVal"]) : 0m,
+                        Status = r["Status"].ToString()
+                    });
+                }
+
+                // 3. Customers (Users)
+                DataTable dtUsers = DbHelper.GetAllCustomersAdmin();
+                foreach (DataRow r in dtUsers.Rows)
+                {
+                    d.Customers.Add(new CustomerItem
+                    {
+                        Id = Convert.ToInt32(r["UserId"]),
+                        Name = r["FullName"].ToString(),
+                        Email = r["Email"].ToString(),
+                        Phone = r["Phone"].ToString(),
+                        Company = r["Company"] != DBNull.Value ? r["Company"].ToString() : "Customer",
+                        Active = string.Equals(r["Status"].ToString(), "Active", StringComparison.OrdinalIgnoreCase)
+                    });
+                }
+
+                // 4. Bookings & Payments
+                DataTable dtBk = DbHelper.GetAllBookingsWithPaymentsAdmin();
+                int bkIdx = 1;
+                foreach (DataRow r in dtBk.Rows)
+                {
+                    string dbId = r["BookingId"].ToString();
+                    string machCode = r["MachineId"].ToString();
+                    int eqId = machCodeToIntId.ContainsKey(machCode) ? machCodeToIntId[machCode] : 0;
+                    string sqlStatus = r["Status"].ToString();
+                    string adminStatus = MapFromSqlStatus(sqlStatus);
+                    bool hasPayRow = r["PaymentId"] != DBNull.Value && !string.IsNullOrEmpty(r["PaymentId"].ToString());
+                    bool isPaid = hasPayRow || sqlStatus.Equals("Confirmed", StringComparison.OrdinalIgnoreCase) || sqlStatus.Equals("Completed", StringComparison.OrdinalIgnoreCase);
+
+                    DateTime? paidOn = null;
+                    if (r["TransactionDate"] != DBNull.Value)
+                        paidOn = Convert.ToDateTime(r["TransactionDate"]);
+                    else if (isPaid && r["BookingDate"] != DBNull.Value)
+                        paidOn = Convert.ToDateTime(r["BookingDate"]);
+
+                    d.Bookings.Add(new BookingItem
+                    {
+                        Id = 9000 + bkIdx++,
+                        DbId = dbId,
+                        CustomerId = r["UserId"] != DBNull.Value ? Convert.ToInt32(r["UserId"]) : 0,
+                        EquipmentId = eqId,
+                        StartDate = r["StartDate"] != DBNull.Value ? Convert.ToDateTime(r["StartDate"]) : DateTime.Today,
+                        EndDate = r["EndDate"] != DBNull.Value ? Convert.ToDateTime(r["EndDate"]) : DateTime.Today,
+                        Amount = r["TotalCost"] != DBNull.Value ? Convert.ToDecimal(r["TotalCost"]) : 0m,
+                        Status = adminStatus,
+                        Paid = isPaid,
+                        PaidOn = paidOn,
+                        PaymentMethod = r["PaymentMethod"] != DBNull.Value ? r["PaymentMethod"].ToString() : (isPaid ? "Online" : "")
+                    });
+                }
+
+                // 5. User Activity (Logins, Registrations, Bookings, Payments)
+                DataTable dtAct = DbHelper.GetUserActivityAdmin(50);
+                foreach (DataRow r in dtAct.Rows)
+                {
+                    d.Activities.Add(new UserActivityItem
+                    {
+                        ActivityType = r["ActivityType"].ToString(),
+                        UserName = r["UserName"].ToString(),
+                        UserEmail = r["UserEmail"].ToString(),
+                        Details = r["Details"].ToString(),
+                        Status = r["Status"].ToString(),
+                        ActivityTime = r["ActivityTime"] != DBNull.Value ? Convert.ToDateTime(r["ActivityTime"]) : DateTime.Now
+                    });
+                }
+
+                return d;
+            }
+            catch
+            {
+                return json;
+            }
+        }
+
+        private static void SyncToDatabase<TCat, TEq, TCust, TBk>(
+            HubData data,
+            Dictionary<int, TCat> oldCats,
+            Dictionary<int, TEq> oldEqs,
+            Dictionary<int, TCust> oldCusts,
+            Dictionary<int, TBk> oldBks)
+        {
+            // Sync Categories
+            var newCatIds = new HashSet<int>(data.Categories.Select(c => c.Id));
+            foreach (var c in data.Categories)
+            {
+                if (!oldCats.ContainsKey(c.Id))
+                    DbHelper.AddCategoryAdmin(c.Name, c.Active);
+                else
+                    DbHelper.UpdateCategoryAdmin(c.Id, c.Name, c.Active);
+            }
+            foreach (var oldId in oldCats.Keys)
+            {
+                if (!newCatIds.Contains(oldId))
+                    DbHelper.DeleteCategory(oldId);
+            }
+
+            // Sync Equipment
+            var newEqIds = new HashSet<int>(data.Equipment.Select(e => e.Id));
+            foreach (var e in data.Equipment)
+            {
+                string brand = "";
+                string model = e.Name ?? "";
+                int sp = model.IndexOf(' ');
+                if (sp > 0) { brand = model.Substring(0, sp).Trim(); model = model.Substring(sp + 1).Trim(); }
+                else { brand = model; }
+
+                if (!oldEqs.ContainsKey(e.Id))
+                {
+                    DbHelper.AddMachine(e.Code, e.CategoryId, brand, model, "-", "-", e.Location, (int)e.PricePerDay, e.Status, "Images/excavator.jpg");
+                }
+                else
+                {
+                    DataRow existing = DbHelper.GetMachineById(e.Code);
+                    string w = existing != null ? existing["Weight"].ToString() : "-";
+                    string p = existing != null ? existing["Power"].ToString() : "-";
+                    string img = existing != null ? existing["ImageUrl"].ToString() : "Images/excavator.jpg";
+                    DbHelper.UpdateMachine(e.Code, e.CategoryId, brand, model, w, p, e.Location, (int)e.PricePerDay, e.Status, img);
+                }
+            }
+            foreach (var kv in oldEqs)
+            {
+                if (!newEqIds.Contains(kv.Key))
+                {
+                    dynamic oldEq = kv.Value;
+                    DbHelper.DeleteMachine((string)oldEq.Code);
+                }
+            }
+
+            // Sync Customers
+            var newCustIds = new HashSet<int>(data.Customers.Select(c => c.Id));
+            foreach (var c in data.Customers)
+            {
+                string status = c.Active ? "Active" : "Inactive";
+                if (!oldCusts.ContainsKey(c.Id))
+                {
+                    DbHelper.CreateUser(c.Email, c.Name, c.Phone, "Welcome@123", "Customer");
+                    if (!c.Active)
+                    {
+                        DataRow u = DbHelper.GetUserByEmail(c.Email);
+                        if (u != null) DbHelper.UpdateUserRoleAndStatus(Convert.ToInt32(u["UserId"]), "Customer", "Inactive");
+                    }
+                }
+                else
+                {
+                    DbHelper.UpdateUserAdmin(c.Id, c.Name, c.Email, c.Phone, status);
+                }
+            }
+            foreach (var oldId in oldCusts.Keys)
+            {
+                if (!newCustIds.Contains(oldId))
+                    DbHelper.DeleteUserAdmin(oldId);
+            }
+
+            // Sync Bookings
+            foreach (var b in data.Bookings)
+            {
+                if (!oldBks.ContainsKey(b.Id))
+                {
+                    var cust = data.Customers.FirstOrDefault(c => c.Id == b.CustomerId);
+                    var eq = data.Equipment.FirstOrDefault(e => e.Id == b.EquipmentId);
+                    if (cust != null && eq != null)
+                    {
+                        int days = Math.Max(1, (b.EndDate.Date - b.StartDate.Date).Days + 1);
+                        string datesText = b.StartDate.ToString("MMM dd") + " - " + b.EndDate.ToString("MMM dd, yyyy");
+                        string createdId = DbHelper.CreateBooking(
+                            cust.Id, eq.Code, eq.Name, b.StartDate, b.EndDate, days,
+                            days + " Days", (int)b.Amount, 0, 0, (int)b.Amount,
+                            cust.Name, cust.Email, cust.Phone, "-", cust.Company ?? "Site", "Gujarat", "360001", "", "", eq.Location, "Images/excavator.jpg");
+                        b.DbId = createdId;
+                        if (b.Status != "Pending")
+                            DbHelper.UpdateBookingStatus(createdId, MapToSqlStatus(b.Status));
+                    }
+                }
+                else
+                {
+                    dynamic prev = oldBks[b.Id];
+                    string dbId = (string)prev.DbId;
+                    if (!string.IsNullOrEmpty(dbId))
+                    {
+                        if ((string)prev.Status != b.Status)
+                            DbHelper.UpdateBookingStatus(dbId, MapToSqlStatus(b.Status));
+
+                        if (!(bool)prev.Paid && b.Paid)
+                            DbHelper.CreatePayment(dbId, b.CustomerId, (int)b.Amount, "Admin Recorded");
+                    }
+                }
+            }
+        }
+
+        private static string MapFromSqlStatus(string sqlStatus)
+        {
+            if (string.IsNullOrEmpty(sqlStatus)) return "Pending";
+            if (sqlStatus.Equals("Confirmed", StringComparison.OrdinalIgnoreCase) || sqlStatus.Equals("Active", StringComparison.OrdinalIgnoreCase))
+                return "Approved";
+            if (sqlStatus.Equals("Completed", StringComparison.OrdinalIgnoreCase))
+                return "Completed";
+            if (sqlStatus.Equals("Cancelled", StringComparison.OrdinalIgnoreCase))
+                return "Cancelled";
+            return "Pending";
+        }
+
+        private static string MapToSqlStatus(string adminStatus)
+        {
+            if (string.Equals(adminStatus, "Approved", StringComparison.OrdinalIgnoreCase)) return "Confirmed";
+            if (string.Equals(adminStatus, "Completed", StringComparison.OrdinalIgnoreCase)) return "Completed";
+            if (string.Equals(adminStatus, "Cancelled", StringComparison.OrdinalIgnoreCase)) return "Cancelled";
+            return "Pending";
+        }
+
+        private static HubData ReadJsonUnsafe()
+        {
+            if (!File.Exists(PathName)) WriteJsonUnsafe(Seed());
             return new JavaScriptSerializer().Deserialize<HubData>(File.ReadAllText(PathName));
         }
 
-        private static void WriteUnsafe(HubData data)
+        private static void SaveAdminProfileUnsafe(AdminProfile profile)
+        {
+            HubData json = ReadJsonUnsafe();
+            json.Admin = profile;
+            WriteJsonUnsafe(json);
+        }
+
+        private static void WriteJsonUnsafe(HubData data)
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(PathName));
             string temp = PathName + ".tmp";
@@ -84,8 +353,10 @@ namespace MachineHub
         {
             var b = d.Bookings.Single(x => x.Id == id);
             if (b.Status != "Pending") throw new InvalidOperationException("Only a pending booking can be approved.");
-            var equipment = d.Equipment.Single(x => x.Id == b.EquipmentId);
-            if (equipment.Status != "Available" || !d.Categories.Single(x => x.Id == equipment.CategoryId).Active || !d.Customers.Single(x => x.Id == b.CustomerId).Active)
+            var equipment = d.Equipment.SingleOrDefault(x => x.Id == b.EquipmentId);
+            var category = equipment != null ? d.Categories.FirstOrDefault(c => c.Id == equipment.CategoryId) : null;
+            var customer = d.Customers.FirstOrDefault(c => c.Id == b.CustomerId);
+            if (equipment == null || equipment.Status != "Available" || (category != null && !category.Active) || (customer != null && !customer.Active))
                 throw new InvalidOperationException("The equipment, category and customer must be available and active.");
             if (HasConflict(d, b)) throw new InvalidOperationException("These dates overlap an approved booking for this machine.");
             b.Status = "Approved";
@@ -101,17 +372,24 @@ namespace MachineHub
         {
             return source.Select(b => new
             {
-                b.Id, Code = "#BK-" + b.Id, RecordCode = "#RR-" + b.Id,
-                Customer = CustomerName(d, b.CustomerId), Initials = Initials(CustomerName(d, b.CustomerId)),
+                b.Id,
+                Code = !string.IsNullOrEmpty(b.DbId) ? "#" + b.DbId : "#BK-" + b.Id,
+                RecordCode = !string.IsNullOrEmpty(b.DbId) ? "#" + b.DbId : "#RR-" + b.Id,
+                Customer = CustomerName(d, b.CustomerId),
+                Initials = Initials(CustomerName(d, b.CustomerId)),
                 Company = d.Customers.FirstOrDefault(c => c.Id == b.CustomerId)?.Company,
                 Equipment = EquipmentName(d, b.EquipmentId),
                 EquipmentCode = d.Equipment.FirstOrDefault(e => e.Id == b.EquipmentId)?.Code,
                 Dates = b.StartDate.ToString("dd MMM") + " - " + b.EndDate.ToString("dd MMM"),
-                Days = (b.EndDate.Date - b.StartDate.Date).Days + 1,
-                Amount = Money(b.Amount), b.Status,
-                CanApprove = b.Status == "Pending", CanCancel = b.Status == "Pending" || b.Status == "Approved",
-                CanComplete = b.Status == "Approved", CanPay = !b.Paid && (b.Status == "Approved" || b.Status == "Completed"),
-                Payment = b.Paid ? "Paid" : "Pending", PaidDate = b.PaidOn?.ToString("MMM dd, yyyy") ?? "-"
+                Days = Math.Max(1, (b.EndDate.Date - b.StartDate.Date).Days + 1),
+                Amount = Money(b.Amount),
+                b.Status,
+                CanApprove = b.Status == "Pending",
+                CanCancel = b.Status == "Pending" || b.Status == "Approved",
+                CanComplete = b.Status == "Approved",
+                CanPay = !b.Paid && (b.Status == "Approved" || b.Status == "Completed"),
+                Payment = b.Paid ? "Paid" : "Pending",
+                PaidDate = b.PaidOn?.ToString("MMM dd, yyyy") ?? "-"
             }).Cast<object>();
         }
 
@@ -133,35 +411,6 @@ namespace MachineHub
         {
             var d = new HubData();
             d.Admin.PasswordHash = HashPassword("Admin@123");
-            string[] categories = { "Earthmoving", "Lifting", "Power Tools", "Compaction", "Material Handling", "Aerial Lifts" };
-            for (int i = 0; i < categories.Length; i++) d.Categories.Add(new CategoryItem { Id = i + 1, Name = categories[i], Active = i != 3 });
-            d.Equipment.AddRange(new[]
-            {
-                new EquipmentItem { Id=1, Name="CAT 320 Excavator", Code="EQ-1042", CategoryId=1, Location="Site Alpha - Yard 2", PricePerDay=450 },
-                new EquipmentItem { Id=2, Name="Komatsu Forklift 5T", Code="EQ-2291", CategoryId=2, Location="Main Warehouse", PricePerDay=120 },
-                new EquipmentItem { Id=3, Name="Honda Generator 10kVA", Code="EQ-5011", CategoryId=3, Location="Service Bay B", PricePerDay=85, Status="Maintenance" },
-                new EquipmentItem { Id=4, Name="JCB 3DX Backhoe", Code="EQ-3084", CategoryId=1, Location="Rajkot Yard", PricePerDay=2000 },
-                new EquipmentItem { Id=5, Name="JLG 450AJ Boom Lift", Code="EQ-4050", CategoryId=6, Location="Main Warehouse", PricePerDay=8500 },
-                new EquipmentItem { Id=6, Name="Bobcat S650 Skid Steer", Code="EQ-6010", CategoryId=1, Location="Rajkot Yard", PricePerDay=12000 }
-            });
-            d.Customers.AddRange(new[]
-            {
-                new CustomerItem { Id=1, Name="Amit Patel", Email="amit.patel@example.com", Phone="+91 98765 43210", Company="Patel Infra" },
-                new CustomerItem { Id=2, Name="Sneha Gupta", Email="sneha.g@example.com", Phone="+91 87654 32109", Company="Gupta Builders" },
-                new CustomerItem { Id=3, Name="Vikram Singh", Email="vikram.singh@example.com", Phone="+91 76543 21098", Company="Singh Contractors", Active=false },
-                new CustomerItem { Id=4, Name="Rajesh Kumar", Email="rajesh.k@example.com", Phone="+91 65432 10987", Company="L&T Construction" },
-                new CustomerItem { Id=5, Name="John Smith", Email="john@example.com", Phone="+91 90000 11111", Company="Smith Construction" },
-                new CustomerItem { Id=6, Name="Alice Johnson", Email="alice@example.com", Phone="+91 90000 22222", Company="Johnson Infra" },
-                new CustomerItem { Id=7, Name="Priya Sharma", Email="priya@example.com", Phone="+91 90000 33333", Company="Sharma Enterprises" }
-            });
-            DateTime month = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
-            d.Bookings.AddRange(new[]
-            {
-                new BookingItem { Id=9021, CustomerId=5, EquipmentId=1, StartDate=month.AddDays(11), EndDate=month.AddDays(14), Amount=1800, Status="Pending" },
-                new BookingItem { Id=9020, CustomerId=6, EquipmentId=4, StartDate=month.AddDays(13), EndDate=month.AddDays(17), Amount=10000, Status="Approved" },
-                new BookingItem { Id=9018, CustomerId=4, EquipmentId=5, StartDate=month.AddDays(-4), EndDate=month.AddDays(3), Amount=68000, Status="Completed", Paid=true, PaidOn=month.AddDays(3) },
-                new BookingItem { Id=9015, CustomerId=7, EquipmentId=6, StartDate=month, EndDate=month.AddDays(2), Amount=36000, Status="Cancelled" }
-            });
             return d;
         }
     }

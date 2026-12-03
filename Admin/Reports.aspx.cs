@@ -25,8 +25,8 @@ namespace MachineHub
         {
             var d = DemoStore.Read(); var transactions = Transactions(d).ToList(); Revenue = transactions.Sum(b => b.Amount);
             var bookings = d.Bookings.Where(b => (b.Status == "Approved" || b.Status == "Completed") && b.StartDate < MonthStart.AddMonths(1) && b.EndDate >= MonthStart).ToList();
-            var top = bookings.GroupBy(b => DemoStore.CategoryName(d, d.Equipment.Single(x => x.Id == b.EquipmentId).CategoryId)).OrderByDescending(g => g.Count()).FirstOrDefault();
-            TopCategory = top?.Key ?? "-"; TopShare = top == null ? 0 : (int)Math.Round(100.0 * top.Count() / bookings.Count);
+            var top = bookings.GroupBy(b => DemoStore.CategoryName(d, d.Equipment.FirstOrDefault(x => x.Id == b.EquipmentId)?.CategoryId ?? 0)).OrderByDescending(g => g.Count()).FirstOrDefault();
+            TopCategory = top?.Key ?? "-"; TopShare = (top == null || bookings.Count == 0) ? 0 : (int)Math.Round(100.0 * top.Count() / bookings.Count);
             ActiveRentals = bookings.Count(b => b.Status == "Approved" && b.StartDate <= DateTime.Today && b.EndDate >= DateTime.Today);
             var occupiedDays = new HashSet<string>();
             foreach (var b in bookings)
@@ -34,6 +34,7 @@ namespace MachineHub
             int capacity = d.Equipment.Count * DateTime.DaysInMonth(MonthStart.Year, MonthStart.Month);
             Utilization = capacity == 0 ? 0 : Math.Min(100, (int)Math.Round(100.0 * occupiedDays.Count / capacity));
             rptTransactions.DataSource = DemoStore.BookingRows(d, transactions.OrderByDescending(b => b.PaidOn)); rptTransactions.DataBind();
+            rptActivity.DataSource = d.Activities.Where(a => Matches(a.UserName) || Matches(a.UserEmail) || Matches(a.Details) || Matches(a.ActivityType)); rptActivity.DataBind();
         }
         protected void Month_Changed(object sender, EventArgs e) { BindData(); }
         protected void Export_Click(object sender, EventArgs e)

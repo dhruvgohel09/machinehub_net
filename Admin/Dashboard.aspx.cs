@@ -14,12 +14,14 @@ namespace MachineHub
         {
             var d = DemoStore.Read();
             EquipmentCount = d.Equipment.Count;
-            AvailableCount = d.Equipment.Count(x => DemoStore.Availability(d, x) == "Available" && d.Categories.Single(c => c.Id == x.CategoryId).Active);
+            AvailableCount = d.Equipment.Count(x => DemoStore.Availability(d, x) == "Available" && (d.Categories.FirstOrDefault(c => c.Id == x.CategoryId)?.Active ?? true));
             CustomerCount = d.Customers.Count;
             BookingCount = d.Bookings.Count(x => x.Status == "Pending" || x.Status == "Approved");
             Revenue = d.Bookings.Where(x => x.Paid && x.Status != "Cancelled").Sum(x => x.Amount);
             rptBookings.DataSource = DemoStore.BookingRows(d, d.Bookings.Where(b => (b.Status == "Pending" || b.Status == "Approved") && (Matches(DemoStore.EquipmentName(d, b.EquipmentId)) || Matches(DemoStore.CustomerName(d, b.CustomerId)))).OrderByDescending(b => b.Id));
             rptBookings.DataBind();
+            rptActivity.DataSource = d.Activities.Where(a => Matches(a.UserName) || Matches(a.UserEmail) || Matches(a.Details) || Matches(a.ActivityType)).Take(20);
+            rptActivity.DataBind();
         }
         protected void Booking_Command(object source, RepeaterCommandEventArgs e)
         {

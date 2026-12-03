@@ -5,5 +5,6 @@ namespace MachineHub
     {
         protected System.Web.UI.WebControls.Content PageContent;
         protected System.Web.UI.WebControls.Repeater rptBookings;
+        protected System.Web.UI.WebControls.Repeater rptActivity;
     }
 }

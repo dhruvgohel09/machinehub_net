@@ -7,5 +7,6 @@ namespace MachineHub
         protected System.Web.UI.WebControls.DropDownList ddlMonth;
         protected System.Web.UI.WebControls.Button btnExport;
         protected System.Web.UI.WebControls.Repeater rptTransactions;
+        protected System.Web.UI.WebControls.Repeater rptActivity;
     }
 }

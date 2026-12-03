@@ -107,4 +107,40 @@
             </div>
             <div class="table-footer" data-pagination></div>
         </section>
+
+        <section class="panel" style="margin-top: 24px;">
+            <div class="panel-heading">
+                <h2>Recent Customer Activity</h2><a class="text-link" href="Reports.aspx">FULL REPORT</a>
+            </div>
+            <div class="table-scroll">
+                <table class="data-table paginated" data-page-size="5">
+                    <thead>
+                        <tr>
+                            <th>ACTIVITY</th>
+                            <th>USER</th>
+                            <th>DETAILS</th>
+                            <th>STATUS</th>
+                            <th class="right">TIME</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <asp:Repeater ID="rptActivity" runat="server">
+                            <ItemTemplate>
+                                <tr>
+                                    <td><span class="badge"><%#: Eval("ActivityType") %></span></td>
+                                    <td>
+                                        <strong><%#: Eval("UserName") %></strong>
+                                        <div style="font-size:12px;color:#64748B;"><%#: Eval("UserEmail") %></div>
+                                    </td>
+                                    <td><%#: Eval("Details") %></td>
+                                    <td><span class='badge <%# Badge(Eval("Status")) %>'><%#: Eval("Status") %></span></td>
+                                    <td class="right"><%#: Eval("TimeText") %></td>
+                                </tr>
+                            </ItemTemplate>
+                        </asp:Repeater>
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-footer" data-pagination></div>
+        </section>
     </asp:Content>

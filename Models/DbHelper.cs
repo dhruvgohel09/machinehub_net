@@ -685,6 +685,133 @@ namespace machinehub
         }
 
         // ================================================================
+        // ADMIN PANEL <-> CUSTOMER DB LIVE SYNC HELPERS
+        // ================================================================
+
+        public static DataTable GetAllCategoriesAdmin()
+        {
+            return ExecuteQuery("SELECT CategoryId, CategoryName, MachineCount, PriceRange, Description, IsActive FROM dbo.Categories ORDER BY CategoryId");
+        }
+
+        public static void UpdateCategoryAdmin(int categoryId, string categoryName, bool isActive)
+        {
+            const string sql = "UPDATE dbo.Categories SET CategoryName = @Name, IsActive = @Active WHERE CategoryId = @Id";
+            ExecuteNonQuery(sql,
+                new SqlParameter("@Name", categoryName),
+                new SqlParameter("@Active", isActive),
+                new SqlParameter("@Id", categoryId));
+        }
+
+        public static int AddCategoryAdmin(string categoryName, bool isActive)
+        {
+            const string sql = @"
+                INSERT INTO dbo.Categories (CategoryName, MachineCount, PriceRange, Description, IsActive)
+                VALUES (@Name, 0, '', '', @Active);
+                SELECT CAST(SCOPE_IDENTITY() AS INT);";
+            object res = ExecuteScalar(sql,
+                new SqlParameter("@Name", categoryName),
+                new SqlParameter("@Active", isActive));
+            return res != null && res != DBNull.Value ? Convert.ToInt32(res) : 0;
+        }
+
+        public static DataTable GetAllMachinesAdmin()
+        {
+            const string sql = @"
+                SELECT m.MachineId, m.CategoryId, m.Brand, m.ModelName, m.Weight, m.Power,
+                       m.Location, m.DailyRate, m.DailyRateVal, m.Status, m.BadgeClass,
+                       m.ImageUrl, m.IsAvailable
+                FROM   dbo.Machines m
+                ORDER  BY m.MachineId";
+            return ExecuteQuery(sql);
+        }
+
+        public static DataTable GetAllCustomersAdmin()
+        {
+            const string sql = @"
+                SELECT u.UserId, u.FullName, u.Email, u.Phone, u.Role, u.Status, u.CreatedDate,
+                       ISNULL((SELECT TOP 1 b.DeliveryCity FROM dbo.Bookings b WHERE b.UserId = u.UserId ORDER BY b.BookingDate DESC), 'Customer') AS Company
+                FROM   dbo.Users u
+                WHERE  u.Role <> 'Admin'
+                ORDER  BY u.UserId";
+            return ExecuteQuery(sql);
+        }
+
+        public static void UpdateUserAdmin(int userId, string fullName, string email, string phone, string status)
+        {
+            const string sql = "UPDATE dbo.Users SET FullName = @Name, Email = @Email, Phone = @Phone, Status = @Status WHERE UserId = @Id";
+            ExecuteNonQuery(sql,
+                new SqlParameter("@Name", fullName),
+                new SqlParameter("@Email", email.ToLower()),
+                new SqlParameter("@Phone", phone),
+                new SqlParameter("@Status", status),
+                new SqlParameter("@Id", userId));
+        }
+
+        public static void DeleteUserAdmin(int userId)
+        {
+            ExecuteNonQuery("DELETE FROM dbo.LoginSessions WHERE UserId = @Id", new SqlParameter("@Id", userId));
+            ExecuteNonQuery("DELETE FROM dbo.Users WHERE UserId = @Id", new SqlParameter("@Id", userId));
+        }
+
+        public static DataTable GetAllBookingsWithPaymentsAdmin()
+        {
+            const string sql = @"
+                SELECT b.BookingId, b.UserId, b.MachineId, b.EquipmentName,
+                       b.StartDate, b.EndDate, b.DurationDays, b.TotalCost, b.Status, b.BookingDate,
+                       u.FullName AS CustomerName, u.Email AS CustomerEmail,
+                       p.PaymentId, p.TransactionDate, p.PaymentMethod, p.Status AS PaymentStatus
+                FROM   dbo.Bookings b
+                LEFT   JOIN dbo.Users u ON b.UserId = u.UserId
+                LEFT   JOIN dbo.Payments p ON b.BookingId = p.BookingId
+                ORDER  BY b.BookingDate DESC";
+            return ExecuteQuery(sql);
+        }
+
+        public static DataTable GetUserActivityAdmin(int top = 50)
+        {
+            string sql = $@"
+                SELECT TOP {top} ActivityType, UserName, UserEmail, Details, Status, ActivityTime
+                FROM (
+                    SELECT 'Login' AS ActivityType,
+                           FullName AS UserName,
+                           Email AS UserEmail,
+                           'Signed in from ' + ISNULL(IpAddress, 'Web') AS Details,
+                           Status,
+                           LoginTime AS ActivityTime
+                    FROM   dbo.LoginSessions
+                    UNION ALL
+                    SELECT 'Register' AS ActivityType,
+                           FullName AS UserName,
+                           Email AS UserEmail,
+                           'Registered new ' + Role + ' account' AS Details,
+                           Status,
+                           CreatedDate AS ActivityTime
+                    FROM   dbo.Users
+                    WHERE  Role <> 'Admin'
+                    UNION ALL
+                    SELECT 'Booking' AS ActivityType,
+                           ISNULL(u.FullName, b.DeliveryFullName) AS UserName,
+                           ISNULL(u.Email, b.DeliveryEmail) AS UserEmail,
+                           'Booked ' + b.EquipmentName + ' (' + b.BookingId + ')' AS Details,
+                           b.Status,
+                           b.BookingDate AS ActivityTime
+                    FROM   dbo.Bookings b
+                    LEFT   JOIN dbo.Users u ON b.UserId = u.UserId
+                    UNION ALL
+                    SELECT 'Payment' AS ActivityType,
+                           ISNULL(u.FullName, 'Customer') AS UserName,
+                           ISNULL(u.Email, '') AS UserEmail,
+                           'Paid Rs. ' + CAST(p.Amount AS NVARCHAR) + ' via ' + p.PaymentMethod + ' (' + p.BookingId + ')' AS Details,
+                           p.Status,
+                           p.TransactionDate AS ActivityTime
+                    FROM   dbo.Payments p
+                    LEFT   JOIN dbo.Users u ON p.UserId = u.UserId
+                ) act
+                ORDER BY ActivityTime DESC";
+            return ExecuteQuery(sql);
+        }
+
+        // ================================================================
         // PRIVATE HELPERS
         // ================================================================
 
