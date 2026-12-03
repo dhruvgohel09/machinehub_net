@@ -94,6 +94,7 @@
                          alt="Dump Trucks" />
                     <div class="mh-cat-overlay-dark">
                         <h3>Dump Trucks</h3>
+
                         <p>Articulated &amp; Rigid</p>
                         <span class="mh-cat-count-sm">64 Available</span>
                     </div>
