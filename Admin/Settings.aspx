@@ -31,7 +31,7 @@
             </div>
             <div class="field">
                 <asp:Label runat="server" AssociatedControlID="txtLocation" Text="Office / HQ Location *" />
-                <asp:TextBox ID="txtLocation" runat="server" MaxLength="200" placeholder="e.g. HQ - Ahmedabad / Seattle" />
+                <asp:TextBox ID="txtLocation" runat="server" MaxLength="200" placeholder="e.g. HQ - Ahmedabad " />
             </div>
         </div>
         <div class="header-actions" style="margin-top:20px;">
