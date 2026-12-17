@@ -30,3 +30,6 @@ The current project uses a text-file user store and the booking list/detail scre
 - **Interactive Date & Cost Estimator (`SelectDate.aspx`):** Responsive calendar with month navigation, 1-day/multi-day range selection, and real-time GST/delivery cost calculation.
 - **Database-Driven Auth & Settings (`Login.aspx`, `DbHelper.cs`):** PBKDF2-hashed authentication backed by `MachineHubDB` LocalDB with configurable site settings (`dbo.SiteSettings`).
 - **Admin Portal (`Admin/`):** Dedicated management dashboard for equipment, categories, bookings, rental records, customers, reports, and settings.
+
+## Tech Stack
+- ASP.NET Web Forms (.NET Framework 4.7.2), SQL Server LocalDB (`MachineHubDB.mdf`), Custom CSS & JavaScript.
